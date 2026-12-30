@@ -326,7 +326,8 @@ def final(out):
     if {row["kind"] for row in rows} != set(KINDS):
         raise SystemExit("4교시 세 모델을 모두 학습한 run4를 지정하세요.")
     # BEGIN 20261230-A-05-01
-    raise Need("20261230-A-05-01")
+    # 시험셋 열람 전 검증 MAE 최저 모델을 최종 후보로 확정
+    winner = min(rows, key=lambda row: row["mae"])["kind"]
     # END 20261230-A-05-01
     # 저장된 선정 모델·데이터·가중치 해시 불일치 시 최종 평가 중단
     if winner != report["winner"]:
@@ -380,14 +381,17 @@ def final(out):
     test = net(X[t - N :]) * ck["std"] + ck["mean"]
     truth = Y[t - N :]
     # BEGIN 20261230-A-05-02
-    raise Need("20261230-A-05-02")
+    # 시험 기간 각 일자의 7일 전 실측값(2016-12-25 ~ 2017-12-24)을 동일 요일 기준선으로 정렬
+    baseline = raw[t - 7 : -7]
     # END 20261230-A-05-02
     diff = test - truth
     # BEGIN 20261230-A-05-03
-    raise Need("20261230-A-05-03")
+    # 양·음 오차 상쇄 방지를 위해 절댓값 평균을 Python 실수형 MAE로 산출
+    mae = diff.abs().mean().item()
     # END 20261230-A-05-03
     # BEGIN 20261230-A-05-04
-    raise Need("20261230-A-05-04")
+    # 큰 오차에 가중치를 부여하는 RMSE를 동일 단위(GWh) 실수로 산출
+    rmse = diff.square().mean().sqrt().item()
     # END 20261230-A-05-04
     measured = dict(mae=mae, rmse=rmse)
     # 직접 구현한 지표와 기준 metrics 함수 간 부동소수점 오차 범위 내 일치 검증
@@ -407,7 +411,8 @@ def final(out):
     report["worst_day"] = worst_day.isoformat()
     report["residual"] = float(residuals[worst])
     # BEGIN 20261230-A-05-05
-    raise Need("20261230-A-05-05")
+    # 기준선 오차 대비 모델 오차 감소 비율을 백분율로 산출
+    report["gain_pct"] = 100 * (1 - mae / report["test_baseline"]["mae"])
     # END 20261230-A-05-05
     expected_gain = (
         100 * (report["test_baseline"]["mae"] - mae) / report["test_baseline"]["mae"]

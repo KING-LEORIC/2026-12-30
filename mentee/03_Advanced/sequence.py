@@ -182,7 +182,8 @@ def fit(kind, x, y, a, b, mean, std, device, epochs, out):
             opt.zero_grad(set_to_none=True)
             pred_z = model(x[ids])
             # BEGIN 20261230-A-03-01
-            raise Need("20261230-A-03-01")
+            # 단위 불일치 방지를 위해 정답도 훈련 통계로 표준화하고 역전파 가능한 스칼라 MAE 계산
+            loss = nn.functional.l1_loss(pred_z, (y[ids] - mean) / std)
             # END 20261230-A-03-01
             loss.backward()
             # 순환·어텐션 신경망의 기울기 폭발 억제
